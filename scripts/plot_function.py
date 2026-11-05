@@ -12,11 +12,15 @@ from scipy.ndimage import gaussian_filter1d
 from matplotlib.ticker import MultipleLocator
 # import matplotlib.gridspec as gridspec
 # from matplotlib.lines import Line2D
+import matplotlib as mpl
+#sns.set_theme(style="white")
+#sns.set_theme(style='ticks', context='paper', font_scale=1.2)
+sns.set_theme(style='ticks', context='paper', font_scale=1)
+mpl.rcParams['pdf.fonttype'] = 42 
 
-sns.set_theme(style="white")
-plot_path = 'M:\\1confiProj\\plots\\'
+#plot_path = 'M:\\1confiProj\\plots\\'
 all_data_path = "P:/3026008.02/AllData/"
-plot_path = "M:/1confiProj/plots/"
+#plot_path = "M:/1confiProj/plots/"
 fit_data_path = "P:/3026008.02/data_for_fitting/"
 fit_res_path = "M:\\1confiProj\\fit_res\\output\\"
 fontsize = 16
@@ -80,15 +84,19 @@ def get_global_min_max(df, groupvar, modality='A'):
 
 ###################################################################################################
 ### plot the raw localization data
-def plot_raw_rep_all(df, rel, ax, visloc, palette=palette_vloc,global_min=None, global_max=None,
+def plot_raw_rep_all(df, rel, ax, condloc, palette=palette_vloc,global_min=None, global_max=None,
                      power=2,
                      resp_var='RespLoc',
                      modality='A',
+                     xvar='AudLoc',
+                     condvar='VisLoc',
+                     condname = 'visual stimulus location',
                      legend=True,
                      scale = True):
 
     df_plot = df[(df['Modality'] == modality) &
                  (df['VisRelLabel'] == rel)]
+    
     # ------------------------------------------------------------
     # Helper function
     # ------------------------------------------------------------
@@ -97,7 +105,7 @@ def plot_raw_rep_all(df, rel, ax, visloc, palette=palette_vloc,global_min=None, 
         # Mean, SEM and total number of trials - two steps averaging
         summary_sub = (
             df_cond
-            .groupby(["AudLoc", "sub_id"])
+            .groupby([xvar, "sub_id"])
             .agg(
                 mean=(resp_var, "mean"),
                 n=(resp_var, "size")
@@ -106,14 +114,14 @@ def plot_raw_rep_all(df, rel, ax, visloc, palette=palette_vloc,global_min=None, 
         )
         summary = (
             summary_sub
-            .groupby(["AudLoc"])
+            .groupby([xvar])
             .agg(
                 mean=('mean', "mean"),
                 sem=('mean', "sem"),
                 n=('n', "sum")
             )
             .reset_index()
-            .sort_values("AudLoc")
+            .sort_values(xvar)
         )
 
         # use scaling to exaggerate the difference between the size of marker - not really work..
@@ -125,7 +133,7 @@ def plot_raw_rep_all(df, rel, ax, visloc, palette=palette_vloc,global_min=None, 
             summary["marker_size"] = summary["n"]
 
         ax.scatter(
-            summary["AudLoc"],
+            summary[xvar],
             summary["mean"],
             s=summary["marker_size"],
             color=color,
@@ -135,7 +143,7 @@ def plot_raw_rep_all(df, rel, ax, visloc, palette=palette_vloc,global_min=None, 
             alpha=0.7,
         )
         ax.errorbar(
-            summary["AudLoc"],
+            summary[xvar],
             summary["mean"],
             yerr=summary["sem"],
             color=color,
@@ -171,16 +179,16 @@ def plot_raw_rep_all(df, rel, ax, visloc, palette=palette_vloc,global_min=None, 
     # Fixed positive visual location
     # ------------------------------------------------------------
     plot_condition(
-        df_plot[df_plot.VisLoc == visloc],
-        color=palette[visloc],
-        label=f"Visual Stimulus Location = {visloc}"
+        df_plot[df_plot[condvar] == condloc],
+        color=palette[condloc],
+        label=f"{condname} = {condloc}"
     )
     if resp_var=='RespLoc':
         ax.hlines(
-            y=visloc,
+            y=condloc,
             xmin=-10,
             xmax=10,
-            color=palette[visloc],
+            color=palette[condloc],
             linestyle="--",
             linewidth=1
         )
@@ -188,19 +196,19 @@ def plot_raw_rep_all(df, rel, ax, visloc, palette=palette_vloc,global_min=None, 
     # ------------------------------------------------------------
     # Fixed negative visual location
     # ------------------------------------------------------------
-    if visloc != 0:
+    if condloc != 0:
 
         plot_condition(
-            df_plot[df_plot.VisLoc == -visloc],
-            color=palette[-visloc],
-            label=f"Visual Stimulus Location = {-visloc}"
+            df_plot[df_plot[condvar] == -condloc],
+            color=palette[-condloc],
+            label=f"{condname} = {-condloc}"
         )
         if resp_var=='RespLoc':
             ax.hlines(
-                y=-visloc,
+                y=-condloc,
                 xmin=-10,
                 xmax=10,
-                color=palette[-visloc],
+                color=palette[-condloc],
                 linestyle="--",
                 linewidth=1
             )
@@ -222,7 +230,7 @@ def plot_raw_rep_all(df, rel, ax, visloc, palette=palette_vloc,global_min=None, 
         ax.set_aspect('equal', adjustable='box')
         ax.yaxis.set_major_locator(MultipleLocator(5))
     ax.xaxis.set_major_locator(MultipleLocator(5))
-    ax.set_xlabel('Sound Location ($^\\circ$)', fontsize=fontsize)
+    #ax.set_xlabel('Sound Location ($^\\circ$)', fontsize=fontsize)
 
 
 ###################################################################################################
@@ -289,7 +297,7 @@ def plot_CI_size_by_disp_vrel(df, ax, m_id=None, palette = palette_beh_vrel, Mod
             color=palette[vrel],
             linewidth=2,
             capsize=2,
-            label=f'{vrel} visual reliability',
+            label=f'{vrel} visual reliability condition',
             zorder=2,
             #alpha=0.7,
             marker='o',
@@ -304,7 +312,7 @@ def plot_CI_size_by_disp_vrel(df, ax, m_id=None, palette = palette_beh_vrel, Mod
             ncol=2,
             fontsize=fontsize-2,
             loc='lower center',
-            bbox_to_anchor=(0.4, -0.4),
+            bbox_to_anchor=(0.1, -0.4),
         )
 
     clean_axs(ax)
@@ -318,7 +326,7 @@ def plot_CI_size_by_disp(df, ax, m_id=None, palette = palette_ci, Modality='A', 
         #beh data
         df = df.loc[df.Modality == Modality].copy()
     #df_plot = df.groupby(['sub_id', 'VisRelLabel', 'abs_delta_VA']).CISize.mean().reset_index()
-    sources_label = {1:'Report same cause', 2:'Report different causes'}
+    sources_label = {1:'reported same cause', 2:'reported different causes'}
     # ------------------------------------------------------------
     # Helper function
     # ------------------------------------------------------------
@@ -434,7 +442,7 @@ def plot_CI_size_by_condition(df, m_id=None, axs=None, Modality='A', loc_var = '
     axs[0].set_xlabel('')
     axs[1].set_xlabel('')
     axs[1].legend(
-        title='Absolute spatial disparity ($^\\circ$)',
+        title='absolute spatial disparity ($^\\circ$)',
         frameon=False,
         loc='lower center',
         ncol=5,
@@ -443,9 +451,56 @@ def plot_CI_size_by_condition(df, m_id=None, axs=None, Modality='A', loc_var = '
         title_fontsize=fontsize-2
     )
 
-    axs[0].set_ylabel('Localization confidence \n range response ($^\\circ$)', fontsize=fontsize)
-    axs[0].set_xlabel('Sound location ($^\\circ$)', fontsize=fontsize)
-    axs[1].set_xlabel('Sound location ($^\\circ$)', fontsize=fontsize)
+    axs[0].set_ylabel('reported confidence range ($^\\circ$)', fontsize=fontsize)
+    axs[0].set_xlabel('auditory stimulus location ($^\\circ$)', fontsize=fontsize)
+    axs[1].set_xlabel('auditory stimulus location ($^\\circ$)', fontsize=fontsize)
+
+
+###################################################################################################
+### plot causal ratio
+def plot_CI_rt_by_disp_vrel(df, ax, palette = palette_beh_vrel):
+
+    # change sources from 1/2 to 1/0, so that the mean sources can be the ratio of common reports. 
+    df = df.copy()
+    df['Sources'] = df['Sources'].replace({2: 0})
+    #df['VisRelLabel'] = df['VisRelLabel'] + ' visual reliability condition'
+    summary_sub = (
+        df
+        .groupby(['delta_VA', 'VisRelLabel', 'sub_id'])
+        .agg(
+            ratio=('Sources', "mean"),
+            n = ('Sources', 'size')
+        )
+        .reset_index()
+    )
+
+    sns.lineplot(
+        data=summary_sub,
+        x='delta_VA',
+        y='ratio',
+        hue='VisRelLabel',
+        palette=palette,
+        linewidth=2.5,
+        #ax = axs[0],
+        #legend = None,
+        estimator = 'mean',
+        errorbar='se',
+        err_style='bars',
+    )
+
+
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(handles, 
+                [f"{lab} visual reliability condition" for lab in labels],
+                frameon=False,
+                #ncol=2,
+                fontsize=fontsize-2,
+                loc='center right',
+                bbox_to_anchor=(1.7, 0.5),) 
+
+    clean_axs(ax)
+    ax.xaxis.set_major_locator(MultipleLocator(5))
+    ax.set_ylim([0, 1])
 
 ###################################################################################################
 ### plot causal confidence
@@ -512,16 +567,16 @@ def plot_casual_conf(df,ax, palette=palette_beh_vrel, trial_type=None, leg=False
     plot_condition(
         df.loc[df.VisRelLabel == 'High'],
         color=palette['High'],
-        label="High visual reliability"
+        label="high visual reliability condition"
     )
     plot_condition(
         df.loc[df.VisRelLabel == 'Low'],
         color=palette['Low'],
-        label="Low visual reliability"
+        label="low visual reliability condition"
     )
 
     clean_axs(ax, fontsize=fontsize-2)  
-    ax.set_xlabel('Spatial disparity, V - A ($^\circ$)', fontsize = fontsize)
+    ax.set_xlabel('spatial disparity, V - A ($^\circ$)', fontsize = fontsize)
     ax.xaxis.set_major_locator(MultipleLocator(5))
     if leg:
         ax.legend(
